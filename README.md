@@ -2,7 +2,7 @@
 
 Your year on GitHub as a short video, made by your own coding agent on your own machine.
 
-It counts your contributions, streak, busiest day, working hours, merged pull requests, how much you built with coding agents, your repos and languages, the features you shipped and how you compare with your team, then renders a 45 to 60 second vertical MP4 and a still card to share.
+It counts your contributions, streak, busiest day, working hours, merged pull requests, how much you built with coding agents, your repos and languages, the features you shipped and how you compare with your team, then renders a 45 to 60 second vertical MP4 and a still card to share. The video has no sound; add a track of your own if you want one.
 
 ## Make yours
 
@@ -41,7 +41,7 @@ It stops once, to show you every line of text that will be on screen, and render
 
 ## How the numbers are counted
 
-Every number comes from GitHub or from your own git history, and a scene with no data is left out. The comparison with other developers is an estimate, labelled as one on screen, against the median of 673 commits a year that GitClear measured across public GitHub profiles from 2020 to 2024. [`references/stats.md`](skills/year-in-code/references/stats.md) lists every count and how it is made.
+Every number comes from GitHub or from your own git history, and a scene with no data is left out. The comparison with other developers is an estimate, labelled as one on screen. With local clones it places you on a bell curve of how many days a year developers commit, using the percentiles GitClear published for 578,917 developer-years of developers with 241 to 10,000 commits a year. Without clones it shows your commits against the median of 673 a year that GitClear measured across public GitHub profiles from 2020 to 2024. [`references/stats.md`](skills/year-in-code/references/stats.md) lists every count and how it is made.
 
 ## Credit
 

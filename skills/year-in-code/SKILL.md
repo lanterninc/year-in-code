@@ -101,4 +101,11 @@ Give the person:
 - one short note on scope: the dates counted, where the numbers came from, and anything in `dropped` with its reason;
 - nothing else. Do not post it anywhere.
 
+The video has no sound. If the person asks for music, use a track they give you and have the rights to, never one you pick from the web without telling them its licence. Lay it under the video without re-encoding the picture:
+
+```sh
+ffmpeg -i "year-in-code-$YEAR.mp4" -i "$TRACK" -filter_complex "[1:a]loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.3[a]" \
+  -map 0:v -map "[a]" -c:v copy -c:a aac -shortest "year-in-code-$YEAR-music.mp4"
+```
+
 If they want a change to wording, edit `story.json` and rebuild. If they want a change to the look, edit the project's files directly.
