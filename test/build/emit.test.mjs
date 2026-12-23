@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { runInNewContext } from 'node:vm'
 import example from '../../skills/year-in-code/references/example-story.json' with { type: 'json' }
 import { emitProject } from '../../skills/year-in-code/scripts/lib/emit.mjs'
 import { planScenes } from '../../skills/year-in-code/scripts/lib/plan.mjs'
@@ -49,6 +50,28 @@ test('puts everything in each scene file inside one template element', async () 
     assert.match(file, /^\s*<template>[\s\S]*<\/template>\s*$/)
     assert.equal(file.match(/<\/?template>/g).length, 2)
   }
+})
+
+test("the card deck never renders an earlier card's start state at time zero", async () => {
+  const html = await composition(scenes.find(scene => scene.type === 'features'))
+  const cards = Array.from(html.matchAll(/class="card"/g), (_, i) => i)
+  assert.equal(cards.length, 3)
+  // The emitted loop registers one fade-out per hand-over.
+  const fades = []
+  const timeline = {
+    fromTo(target, from, to) {
+      if (cards.includes(target) && from.autoAlpha === 1 && to.autoAlpha === 0) {
+        fades.push([target, to.immediateRender])
+      }
+    },
+  }
+  const select = selector => selector === '.card' ? cards : []
+  runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+    window: {},
+    document: { getElementById: () => ({ querySelectorAll: select }) },
+    gsap: { utils: { selector: () => select }, timeline: () => timeline },
+  })
+  assert.deepEqual(fades, [[0, false], [1, false]])
 })
 
 test('emits nothing non-deterministic', async () => {

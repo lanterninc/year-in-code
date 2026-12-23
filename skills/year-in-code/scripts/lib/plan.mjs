@@ -1,3 +1,5 @@
+export const CARD_SECONDS = 2.4
+
 const lengths = {
   title: 3, total: 4, calendar: 5, streak: 3.5, busiestDay: 4.5, clock: 5,
   pullRequests: 4.5, agents: 4.5, repos: 4.5, team: 5.5, percentile: 4.5,
@@ -5,8 +7,8 @@ const lengths = {
 }
 
 function seconds({ type, items }) {
-  if (type === 'features') return items.length ? 2.5 + 1.8 * items.length : 3.5
-  if (type === 'gallery') return 1.5 + 1.8 * items.length
+  if (type === 'features') return items.length ? 2.5 + CARD_SECONDS * items.length : 3.5
+  if (type === 'gallery') return 1.5 + CARD_SECONDS * items.length
   return lengths[type]
 }
 

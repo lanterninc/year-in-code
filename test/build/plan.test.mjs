@@ -6,14 +6,21 @@ import { planScenes } from '../../skills/year-in-code/scripts/lib/plan.mjs'
 test('gives each scene its seconds from the table', () => {
   const seconds = {
     title: 3, total: 4, calendar: 5, streak: 3.5, busiestDay: 4.5, clock: 5,
-    pullRequests: 4.5, agents: 4.5, repos: 4.5, features: 6.1, team: 5.5,
-    percentile: 4.5, share: 5.5, stat: 3.5, bars: 5, gallery: 5.1,
+    pullRequests: 4.5, agents: 4.5, repos: 4.5, features: 7.3, team: 5.5,
+    percentile: 4.5, share: 5.5, stat: 3.5, bars: 5, gallery: 6.3,
   }
   for (const [type, duration] of Object.entries(seconds)) {
     const entry = { type, items: [{}, {}] }
     assert.deepEqual(planScenes({ scenes: [entry] }), [{ id: `s01-${type}`, type, start: 0, duration, entry }])
   }
   assert.equal(planScenes({ scenes: [{ type: 'features', items: [] }] })[0].duration, 3.5)
+})
+
+test('features and gallery give each card 2.4 seconds', () => {
+  const [features] = planScenes({ scenes: [{ type: 'features', items: [{}, {}, {}] }] })
+  const [gallery] = planScenes({ scenes: [{ type: 'gallery', items: [{}, {}] }] })
+  assert.equal(features.duration, 9.7)
+  assert.equal(gallery.duration, 6.3)
 })
 
 test('fits the example into 60 seconds', () => {

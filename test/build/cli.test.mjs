@@ -56,6 +56,15 @@ test('validates before --list and prints one problem per line', async t => {
   await assert.rejects(readdir(project), { code: 'ENOENT' })
 })
 
+test('screenshots are anchored to the top', async t => {
+  const story = structuredClone(example)
+  for (const item of story.scenes[9].items) item.image = 'picture.svg'
+  const { err, code, project } = await run(t, [], story)
+  assert.equal(code, 0, err)
+  const html = await readFile(join(project, 'compositions/s10-features.html'), 'utf8')
+  assert.match(html, /\.phone\s+img\s*\{[^}]*object-position:\s*top\b/)
+})
+
 test('resolves image paths beside the story and escapes data in the template', async t => {
   const story = structuredClone(example)
   story.scenes[9].items = [{ label: 'A </script> & </template>', image: 'picture.svg' }]

@@ -1,3 +1,5 @@
+import { CARD_SECONDS } from '../lib/plan.mjs'
+
 export function render({ count: total, items }, ctx) {
   const { mast, count, text, matrix } = ctx
   const header = mast('Features shipped')
@@ -12,7 +14,8 @@ export function render({ count: total, items }, ctx) {
 
 export function cards(header, intro, items, ctx, opening) {
   const { frame, text, matrix, picture, duration } = ctx
-  const slot = (duration - 1.25) / (opening + (items.length - 1) * 1.8 + .45)
+  const fullDuration = opening + items.length * CARD_SECONDS
+  const slot = (duration - 1.25) / (fullDuration - 1.25)
   const deck = items.map(({ label, image }, i) => {
     const pattern = row => matrix(12, 36, n => {
       const step = (n % 12 + row * 5 + i * 3) % 12
@@ -34,7 +37,7 @@ export function cards(header, intro, items, ctx, opening) {
     .card { position: absolute; inset: 0; display: flex; align-items: center; flex-direction: column; gap: 26px }
     .card > .type { width: 100% }
     .phone { flex: 1; min-height: 0; width: 62%; border: 12px solid var(--empty); background: var(--empty); border-radius: 60px; overflow: hidden; position: relative }
-    .phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+    .phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top }
     .poster { width: 100%; height: 100%; padding: 44px; background: var(--empty); border-radius: 58px;
       display: flex; flex-direction: column; justify-content: space-between }
     .poster .matrix { gap: 10px }
@@ -45,8 +48,8 @@ export function cards(header, intro, items, ctx, opening) {
     const steps = select('.steps i');
     const slot = ${slot};
     cards.forEach((card, i) => {
-      const at = (${opening} + 1.8 * i) * slot;
-      if (i) tl.fromTo(cards[i-1], {autoAlpha: 1}, {autoAlpha: 0, duration: .14 * slot}, at - .14 * slot);
+      const at = (${opening} + ${CARD_SECONDS} * i) * slot;
+      if (i) tl.fromTo(cards[i-1], {autoAlpha: 1}, {autoAlpha: 0, duration: .14 * slot, immediateRender: false}, at - .14 * slot);
       tl.fromTo(card, {scale: .94, autoAlpha: 0}, {scale: 1, autoAlpha: 1, duration: .4 * slot, ease: 'power4.out'}, at);
       tl.fromTo(steps[i], {backgroundColor: '#161b24'}, {backgroundColor: '#ffb000', duration: .22 * slot}, at);
     });`)
