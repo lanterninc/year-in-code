@@ -1,0 +1,9 @@
+Noto Emoji animal artwork by Google and the Noto Emoji contributors
+https://github.com/googlefonts/noto-emoji
+
+Licensed under the Apache License, Version 2.0.
+https://www.apache.org/licenses/LICENSE-2.0
+
+The SVGs are named for the animals displayed in Year in Code.
+
+Source files: https://github.com/googlefonts/noto-emoji/tree/main/2D/svg
