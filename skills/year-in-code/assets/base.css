@@ -1,0 +1,55 @@
+#SCENE {
+  --ground: #0a0d12;
+  --ink: #f4f1ea;
+  --dim: #8a93a3;
+  --purple: #8f7cff;
+  --amber: #ffb000;
+  --empty: #161b24;
+  --heat1: #3d2f0a;
+  --heat2: #7a5a08;
+  --heat3: #c48a00;
+  position: absolute;
+  inset: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 700 48px/1.1 Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+.stage, .stage * { box-sizing: border-box; min-width: 0 }
+.stage {
+  position: absolute;
+  inset: 224px 72px 326px;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+.mast, .row { display: flex; align-items: center; gap: 22px }
+.mast { justify-content: space-between; height: 62px }
+.mast > .type { flex: 1 }
+.signal { display: flex; gap: 8px }
+.signal i { height: 32px; width: 32px; border-radius: 8px; background: var(--heat2) }
+.signal i:nth-child(2) { background: var(--heat3) }
+.signal i:last-child { background: var(--amber) }
+.stack { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 42px }
+.spread { justify-content: space-between }
+.type { flex: none; line-height: 1.1; letter-spacing: -.035em }
+.copy { display: block; overflow-wrap: anywhere; text-wrap: balance; transform-origin: left center }
+.one .copy { white-space: nowrap }
+.mono { font-family: "JetBrains Mono", monospace; letter-spacing: 0; font-weight: 400; line-height: 1.22 }
+.kicker { color: var(--dim); text-transform: uppercase; letter-spacing: .035em }
+.heavy, .hero { font-weight: 900; letter-spacing: -.06em; line-height: 1 }
+.hero, .hot { color: var(--amber) }
+.dim { color: var(--dim) }
+.violet { color: var(--purple) }
+.center { text-align: center }
+.right { text-align: right }
+.cell { display: block; aspect-ratio: 1; border-radius: 21%; background: var(--empty) }
+.cell.gold { background: var(--amber) }
+.cell.lilac { background: var(--purple) }
+.cell.paper { background: var(--ink) }
+.cell.low { background: var(--heat1) }
+.cell.mid { background: var(--heat2) }
+.cell.high { background: var(--heat3) }
+.matrix { display: grid; gap: 8px }
+.rule { height: 3px; background: var(--empty) }
