@@ -6,7 +6,8 @@ const lengths = {
   share: 5.5, stat: 3.5, bars: 5,
 }
 
-function seconds({ type, items }) {
+function seconds({ type, items, mode }) {
+  if (type === 'percentile' && mode === 'curve') return 5.5
   if (type === 'features') return items.length ? 2.5 + CARD_SECONDS * items.length : 3.5
   if (type === 'gallery') return 1.5 + CARD_SECONDS * items.length
   return lengths[type]

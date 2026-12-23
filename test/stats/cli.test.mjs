@@ -110,7 +110,7 @@ test('passes clone paths, repeatable emails and an explicit cutoff to the counte
   })
   assert.equal(code, 0)
   assert.deepEqual(paths, ['repo1', 'repo2'])
-  assert.deepEqual(JSON.parse(writes[0][1]).commits, { count: 2, source: 'clones' })
+  assert.deepEqual(JSON.parse(writes[0][1]).commits, { count: 2, source: 'clones', activeDays: 1 })
 })
 
 test('caps a past leap year at December 31', async () => {

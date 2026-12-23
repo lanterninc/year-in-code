@@ -26,6 +26,7 @@ async function authorEmails(cwd, git, emails) {
 export async function readClones({ clones, emails = [], year, asOf = `${year}-12-31`, git }) {
   const byHour = Array(24).fill(0)
   const seen = new Set()
+  const days = new Set()
   const counts = new Map()
   let withAgent = 0
 
@@ -43,9 +44,11 @@ export async function readClones({ clones, emails = [], year, asOf = `${year}-12
       if (!hash || !/^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):/.test(date)) {
         throw new Error(`Invalid git log entry in ${cwd}`)
       }
-      if (!date.startsWith(`${year}-`) || date.slice(0, 10) > asOf) continue
+      const day = date.slice(0, 10)
+      if (!day.startsWith(`${year}-`) || day > asOf) continue
 
       seen.add(hash)
+      days.add(day)
       byHour[Number(date.slice(11, 13))]++
       const agents = new Set(trailers.split('\n').map(agentFromTrailer).filter(Boolean))
       if (agents.size) withAgent++
@@ -55,5 +58,5 @@ export async function readClones({ clones, emails = [], year, asOf = `${year}-12
 
   const top = Array.from(counts, ([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count)
-  return { byHour, commits: seen.size, withAgent, top }
+  return { byHour, commits: seen.size, activeDays: days.size, withAgent, top }
 }

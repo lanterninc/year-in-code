@@ -86,6 +86,54 @@ test('copies only the pictures the story uses', async () => {
   assert.deepEqual(assets.map(f => f.split('/').at(-1)).sort(), ['koala.svg', 'lantern-logo.svg', 'seal.svg', 'tiger.svg'])
 })
 
+test('marker animals are copied into the project', async t => {
+  const project = await mkdtemp(join(tmpdir(), 'year-markers-'))
+  t.after(() => rm(project, { recursive: true, force: true }))
+  const entry = structuredClone(example.scenes.find(scene => scene.type === 'percentile'))
+  entry.markers[0].animal = 'elephant'
+  entry.markers.push(
+    { label: 'Seal', animal: 'seal', value: 306, you: false },
+    { label: 'Median', value: 156, you: false },
+  )
+  const story = { ...example, scenes: [example.scenes[0], entry, example.scenes.at(-1)] }
+  await emitProject(story, project)
+  assert.deepEqual((await readdir(join(project, 'assets/animals'))).sort(), ['elephant.svg', 'seal.svg'])
+  const html = await readFile(join(project, 'compositions/s02-percentile.html'), 'utf8')
+  for (const animal of ['elephant', 'seal']) {
+    assert.ok(html.includes(`src="assets/animals/${animal}.svg"`))
+    assert.match(await readFile(join(project, 'assets/animals', animal + '.svg'), 'utf8'), /<svg/)
+  }
+  assert.equal(html.match(/<img id="s02-percentile-avatar-/g).length, 2)
+})
+
+test('the curve grows, fills, drops its markers and holds the headline for the last 1.25 seconds', async () => {
+  const scene = scenes.find(scene => scene.type === 'percentile')
+  const html = await composition(scene)
+  const effects = new Map()
+  const select = selector => selector.startsWith('.day-') ? [selector] : []
+  const timeline = {
+    fromTo([selector], from, to, start) {
+      effects.set(selector, { start, end: start + to.duration + to.stagger.amount, from, to })
+    },
+  }
+  runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+    window: {},
+    document: { getElementById: () => ({ querySelectorAll: select }) },
+    gsap: { utils: { selector: () => select }, timeline: () => timeline },
+  })
+  const growth = effects.get('.day-column')
+  const fill = effects.get('.day-column.filled')
+  const markers = effects.get('.day-block')
+  const headline = effects.get('.day-heading')
+  assert.equal(growth.from.scaleY, 0)
+  assert.ok(growth.end <= fill.start)
+  assert.equal(fill.to.immediateRender, false)
+  assert.equal(fill.to.opacity, 1)
+  assert.ok(fill.end <= markers.start)
+  assert.ok(markers.end <= headline.start + 1e-9)
+  assert.ok(headline.end <= scene.duration - 1.25)
+})
+
 const team = scenes.find(scene => scene.type === 'team')
 
 async function teamWithAnimal(t, animal) {

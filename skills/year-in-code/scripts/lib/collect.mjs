@@ -104,12 +104,13 @@ async function readTeam(client, org, viewer, range) {
   return { org, total, members }
 }
 
-function droppedFields({ viewer, calendar, pullRequests, languages, hours, agents, team }) {
+function droppedFields({ viewer, calendar, commits, pullRequests, languages, hours, agents, team }) {
   const dropped = []
   const drop = (field, reason) => dropped.push({ field, reason })
   if (!viewer.name) drop('viewer.name', 'no GitHub name was set')
   if (!calendar.longestStreak) drop('calendar.longestStreak', 'no days had contributions')
   if (!calendar.busiestDay) drop('calendar.busiestDay', 'no days had contributions')
+  if (commits.activeDays === null) drop('commits.activeDays', 'no local clones were given')
   if (!pullRequests.byRepo.length) drop('pullRequests.byRepo', 'no pull requests were merged')
   if (!pullRequests.biggest) drop('pullRequests.biggest', 'no pull requests were merged')
   if (!pullRequests.onBusiestDay.length) {
@@ -166,14 +167,14 @@ export async function collectStats({
     if (!Number.isSafeInteger(databaseId)) throw new Error('GitHub returned no numeric user ID for commit matching')
     const addresses = [...emails, `${databaseId}+${login}@users.noreply.github.com`, `${login}@users.noreply.github.com`]
     const local = await readClones({ clones, emails: addresses, year, asOf, git })
-    const { byHour, commits: count, withAgent, top } = local
+    const { byHour, commits: count, activeDays, withAgent, top } = local
     hours = { byHour, commits: count }
     agents = { commits: count, withAgent, share: count ? withAgent / count : 0, top }
-    commits = { count, source: 'clones' }
+    commits = { count, source: 'clones', activeDays }
   } else {
     const count = contributionsCollection.totalCommitContributions
     if (!Number.isSafeInteger(count) || count < 0) throw new Error('GitHub returned no valid commit count')
-    commits = { count, source: 'github' }
+    commits = { count, source: 'github', activeDays: null }
   }
 
   const stats = {

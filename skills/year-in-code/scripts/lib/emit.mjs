@@ -141,10 +141,12 @@ function prepareImages(scenes) {
   const pictures = new Map()
   for (const { entry } of scenes) {
     if (entry.type === 'share') copies.set('lantern-logo.svg', join(assets, 'lantern-logo.svg'))
-    if (entry.type === 'team') {
-      for (const member of entry.members) {
-        if (member.you && !member.animal) continue
-        const file = 'animals/' + (member.animal ?? 'dodo') + '.svg'
+    if (entry.type === 'team' || (entry.type === 'percentile' && entry.mode === 'curve')) {
+      const team = entry.type === 'team'
+      for (const member of team ? entry.members : entry.markers) {
+        const animal = member.animal ?? (team && !member.you ? 'dodo' : null)
+        if (!animal) continue
+        const file = 'animals/' + animal + '.svg'
         copies.set(file, join(assets, file))
       }
     }

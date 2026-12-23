@@ -1,5 +1,6 @@
 import { statSync } from 'node:fs'
 import { ANIMALS } from './animals.mjs'
+import { DAY_CURVE } from './benchmark.mjs'
 import { planScenes } from './plan.mjs'
 import { fitSize } from './fit.mjs'
 import { render as title } from '../scenes/title.mjs'
@@ -34,7 +35,7 @@ export const LIMITS = {
   repos: { label: 28 },
   features: { label: 36 },
   team: { metric: 28, label: 14 },
-  percentile: { source: 60 },
+  percentile: { headline: 10, label: 44, 'markers.label': 14, note: 60, source: 60 },
   share: { value: 8, label: 18, cta: 48 },
   stat: { kicker: 32, value: 10, label: 32, note: 60 },
   bars: { title: 32, label: 18, note: 60 },
@@ -61,7 +62,8 @@ const rules = {
   hour: value => integer(value) && value < 24,
   animal: value => animals.has(value),
   source: value => ['commits', 'merges'].includes(value),
-  mode: value => ['multiple', 'percentile'].includes(value),
+  mode: value => ['multiple', 'percentile', 'curve'].includes(value),
+  days: value => integer(value) && value <= DAY_CURVE.max,
 }
 
 function list(item, min, max) {
@@ -94,10 +96,22 @@ const fields = {
   gallery: { title: 'string', items: list({ label: 'string', image: 'image' }, 1, 5) },
 }
 
+const curveFields = {
+  type: 'string', mode: 'mode', headline: 'string', label: 'string',
+  markers: list({ label: 'string', value: 'days', you: 'boolean', 'animal?': 'animal' }, 1, 6),
+  'note?': 'string', source: 'string',
+}
+
+function sceneFields({ type, mode }) {
+  return type === 'percentile' && mode === 'curve' ? curveFields : fields[type]
+}
+
 function readFields(shape, value, path, limits, error, key) {
   if (typeof shape === 'string') {
-    if (error && !rules[shape](value)) error(`${path} must be a valid ${shape}`)
-    else if (limits[key] && [...value].length > 2 * limits[key]) {
+    if (error && !rules[shape](value)) {
+      const expected = shape === 'days' ? `an integer from 0 to ${DAY_CURVE.max}` : `a valid ${shape}`
+      error(`${path} must be ${expected}`)
+    } else if (limits[key] && [...value].length > 2 * limits[key]) {
       error(`${path} exceeds ${2 * limits[key]} characters`)
     }
     return value
@@ -114,7 +128,14 @@ function readFields(shape, value, path, limits, error, key) {
   for (const [field, spec] of Object.entries(shape)) {
     const name = field.replace(/\?$/, '')
     if (field.endsWith('?') && !Object.hasOwn(value, name)) continue
-    result[name] = readFields(spec, value[name], path ? path + '.' + name : name, limits, error, name)
+    const nested = key + '.' + name
+    result[name] = readFields(spec, value[name], path ? path + '.' + name : name, limits, error,
+      limits[nested] ? nested : name)
+  }
+  if (error && (shape === curveFields || shape === curveFields.markers.item)) {
+    for (const name of Object.keys(value)) {
+      if (!Object.hasOwn(result, name)) error(`${path ? path + '.' : ''}${name} is not a curve field`)
+    }
   }
   return result
 }
@@ -134,7 +155,12 @@ export function validateStory(story) {
     if (i === scenes.length - 1 && type !== 'share') error('last scene must be share')
     if (!string(type) || !Object.hasOwn(fields, type)) return error('unknown scene type')
     if (Object.hasOwn(entry, 'needs')) error('finish and remove needs')
-    readFields(fields[type], entry, '', LIMITS[type], error)
+    const shape = sceneFields(entry)
+    readFields(shape, entry, '', LIMITS[type], error)
+    if (shape === curveFields && Array.isArray(entry.markers) &&
+        entry.markers.filter(marker => marker?.you === true).length > 1) {
+      error('at most one marker may have you: true')
+    }
     if (type === 'team' && Array.isArray(entry.members) &&
         entry.members.filter(member => member?.you === true).length !== 1) {
       error('exactly one member must have you: true')
@@ -153,7 +179,7 @@ const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').r
 export function renderScene(scene, story, frame, recordText = () => {}) {
   const { type, entry, id, duration } = scene
   const limits = LIMITS[type]
-  const data = { type, ...readFields(fields[type], entry, '', limits) }
+  const data = { type, ...readFields(sceneFields(entry), entry, '', limits) }
   const variables = []
   function text(value, classes = '', base = 48, field, min = 34) {
     const label = String(value)

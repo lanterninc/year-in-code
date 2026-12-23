@@ -83,7 +83,7 @@ test('builds the whole stats object', async () => {
   assert.equal(stats.calendar.daysElapsed, 83)
   assert.deepEqual(stats.calendar.days[0], ['2026-01-01', 0])
   assert.deepEqual(stats.calendar.days.at(-1), ['2026-03-24', 0])
-  assert.deepEqual(stats.commits, { count: 4, source: 'clones' })
+  assert.deepEqual(stats.commits, { count: 4, source: 'clones', activeDays: 1 })
   assert.equal(stats.hours.commits, 4)
   assert.equal(stats.hours.byHour[10], 4)
   assert.deepEqual(stats.agents, { commits: 4, withAgent: 1, share: 0.25, top: [{ name: 'Copilot', count: 1 }] })
@@ -114,7 +114,14 @@ test('drops what it cannot count and says why', async () => {
     const reason = field === 'team' ? 'no organisation was given' : 'no local clones were given'
     assert.ok(stats.dropped.some(drop => drop.field === field && drop.reason === reason))
   }
-  assert.deepEqual(stats.commits, { count: 6, source: 'github' })
+  assert.deepEqual(stats.commits, { count: 6, source: 'github', activeDays: null })
+})
+
+test('commit days are null without clones', async () => {
+  const stats = await collectStats({ ...fixtures(), clones: [], git: assert.fail })
+  assert.equal(stats.calendar.activeDays, 1)
+  assert.equal(stats.commits.activeDays, null)
+  assert.ok(stats.dropped.some(drop => drop.field === 'commits.activeDays' && drop.reason))
 })
 
 test('handles a year with no pull requests', async () => {

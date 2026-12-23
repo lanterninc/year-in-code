@@ -527,11 +527,13 @@
     },
     {
       "type": "percentile",
-      "mode": "multiple",
-      "value": 1.3,
-      "commits": 900,
-      "baseline": 673,
-      "source": "GitClear, public GitHub profiles, 2020 to 2024"
+      "mode": "curve",
+      "headline": "Top 20%",
+      "label": "of developers by days with a commit",
+      "markers": [
+        { "label": "Mona", "value": 217, "you": true }
+      ],
+      "source": "GitClear, 578,917 developer-years of 241 to 10k commits"
     },
     {
       "type": "share",

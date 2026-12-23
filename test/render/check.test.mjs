@@ -47,9 +47,10 @@ if (process.env.npm_lifecycle_event !== 'test') {
     get('team').members = Object.values(ANIMALS).flat().slice(0, 12).map(({ id }, i) => ({
       label: 'W'.repeat(28), animal: id, you: i === 3, value: 9876543 - i * 800000,
     }))
-    get('percentile').source = 'W'.repeat(120)
-    get('percentile').mode = 'percentile'
-    get('percentile').value = 2
+    const comparison = story.scenes.findIndex(scene => scene.type === 'percentile')
+    story.scenes[comparison] = {
+      type: 'percentile', mode: 'percentile', value: 2, commits: 900, baseline: 673, source: 'W'.repeat(120),
+    }
     get('share').stats.forEach(stat => { stat.label = 'W'.repeat(36) })
     get('share').cta = 'W'.repeat(96)
     story.scenes.splice(-1, 0,

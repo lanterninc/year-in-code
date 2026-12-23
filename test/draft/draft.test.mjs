@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { draftStory, main } from '../../skills/year-in-code/scripts/draft.mjs'
+import { DAY_SOURCE } from '../../skills/year-in-code/scripts/lib/benchmark.mjs'
 import { validateStory } from '../../skills/year-in-code/scripts/lib/story.mjs'
 
 function hours(peak, count) {
@@ -221,6 +222,50 @@ test('computes the multiple', () => {
   })
   stats.commits.count = 7356
   assert.equal(scene(draftStory(stats), 'percentile').value, 11)
+})
+
+test('uses the curve when commit days are known and at or above the median', () => {
+  const stats = publicStats()
+  stats.commits = { count: 8967, source: 'clones', activeDays: 306 }
+  assert.deepEqual(scene(draftStory(stats), 'percentile'), {
+    type: 'percentile', mode: 'curve', headline: 'Top 4%',
+    label: 'of developers by days with a commit',
+    markers: [{ label: 'Luma', value: 306, you: true }],
+    note: '8,967 commits, 13 times the median of 673', source: DAY_SOURCE,
+  })
+  stats.commits = { count: 900, source: 'clones', activeDays: 156 }
+  const comparison = scene(draftStory(stats, { name: 'abcdefghijklmnop' }), 'percentile')
+  assert.equal(comparison.headline, 'Top 50%')
+  assert.equal(comparison.markers[0].label, 'abcdefghijklmn')
+  assert.equal(comparison.note, '900 commits, 1.3 times the median of 673')
+})
+
+test('keeps the multiple when commit days are unknown', () => {
+  const stats = publicStats()
+  stats.calendar.activeDays = 306
+  stats.commits = { count: 8967, source: 'github', activeDays: null }
+  assert.equal(scene(draftStory(stats), 'percentile').mode, 'multiple')
+  delete stats.commits.activeDays
+  assert.equal(scene(draftStory(stats), 'percentile').mode, 'multiple')
+})
+
+test('keeps the multiple below the median', () => {
+  const stats = publicStats()
+  stats.commits.activeDays = 155
+  assert.equal(scene(draftStory(stats), 'percentile').mode, 'multiple')
+})
+
+test('a curve draft validates', () => {
+  const stats = publicStats()
+  stats.commits.activeDays = 331
+  for (const count of [900, 100, 99]) {
+    stats.commits.count = count
+    const draft = draftStory(stats)
+    const comparison = scene(draft, 'percentile')
+    assert.equal(comparison.headline, 'Top 1%')
+    assert.equal('note' in comparison, count >= 100)
+    assert.deepEqual(validateStory(draft), [])
+  }
 })
 
 test('a draft with nothing private validates', () => {

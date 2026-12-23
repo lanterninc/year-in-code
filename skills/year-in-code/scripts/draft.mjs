@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { animalFor } from './lib/animals.mjs'
+import { DAY_SOURCE, percentileForDays } from './lib/benchmark.mjs'
 import { validateStory } from './lib/story.mjs'
 
 function cut(text, limit) {
@@ -93,10 +94,24 @@ function teamScene(members, name) {
   return { type: 'team', metric: 'merged pull requests', members: bars }
 }
 
-function percentileScene(commits) {
+function percentileScene({ count: commits, activeDays }, name) {
   const baseline = 673
   const multiple = commits / baseline
   const value = multiple < 10 ? Math.round(multiple * 10) / 10 : Math.round(multiple)
+  const percentile = Number.isFinite(activeDays) ? percentileForDays(activeDays) : 0
+  if (percentile >= 50) {
+    const scene = {
+      type: 'percentile', mode: 'curve', headline: `Top ${100 - percentile}%`,
+      label: 'of developers by days with a commit',
+      markers: [{ label: cut(name, 14), value: activeDays, you: true }],
+      source: DAY_SOURCE,
+    }
+    if (commits >= 100) {
+      scene.note = `${commits.toLocaleString('en-US')} commits, ${value.toLocaleString('en-US')} times the median of ${baseline}`
+    }
+    return scene
+  }
+  if (commits < 100) return null
   return {
     type: 'percentile', mode: 'multiple', value, commits, baseline,
     source: 'GitClear, public GitHub profiles, 2020 to 2024',
@@ -144,7 +159,8 @@ export function draftStory(stats, { name } = {}) {
   if (team?.members.length >= 2 && team.members.some(member => member.viewer)) {
     scenes.push(teamScene(team.members, firstName))
   }
-  if (commits.count >= 100) scenes.push(percentileScene(commits.count))
+  const comparison = percentileScene(commits, firstName)
+  if (comparison) scenes.push(comparison)
   scenes.push(shareScene(stats))
   return { schema: 1, year, name: firstName, scenes }
 }

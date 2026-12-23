@@ -50,6 +50,17 @@ test("reads the hour from the author's own offset", async () => {
   assert.equal(result.byHour[4], 0)
 })
 
+test("counts distinct commit days by the author's local date", async () => {
+  // All three are January 2 in UTC.
+  const result = await read({
+    a: commit('a', { date: '2026-01-01T23:30:00-08:00' }),
+    b: commit('b', { date: '2026-01-01T23:45:00-08:00' }) +
+       commit('c', { date: '2026-01-02T00:15:00-08:00' }),
+  })
+  assert.equal(result.commits, 3)
+  assert.equal(result.activeDays, 2)
+})
+
 test('counts agent co-authors once per commit and names each agent', async () => {
   const result = await read({ a: commit('a', { trailers: ['Claude', 'Codex', 'Jane', 'Claude'] }) })
   assert.equal(result.withAgent, 1)
@@ -64,6 +75,7 @@ test('ignores other authors and other years', async () => {
     commit('d', { date: '2026-12-31T23:30:00-08:00' }),
   })
   assert.equal(result.commits, 1)
+  assert.equal(result.activeDays, 1)
   assert.equal(result.byHour[23], 1)
   assert.equal(result.withAgent, 0)
   assert.deepEqual(result.top, [])

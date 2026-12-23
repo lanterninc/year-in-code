@@ -33,7 +33,7 @@ The script only reads. It calls `gh` and `git` and nothing else. It exits non-ze
     "busiestDay": { "date": "2026-03-23", "count": 41 }
   },
 
-  "commits": { "count": 900, "source": "clones" },
+  "commits": { "count": 900, "source": "clones", "activeDays": 180 },
 
   "pullRequests": {
     "merged": 310,
@@ -81,5 +81,6 @@ The script only reads. It calls `gh` and `git` and nothing else. It exits non-ze
   * `hours.byHour`: hour of the commit's author date in the author's own offset.
   * `agents.withAgent`: commits with at least one `Co-authored-by` trailer that names a coding agent. The trailer text is matched, in any letter case, in this order: `claude` or `anthropic` is Claude; `codex`, `openai` or `chatgpt` is Codex; `copilot` is Copilot; `cursor` is Cursor; `gemini` or `jules` is Gemini; `devin` is Devin; `aider` is aider; `windsurf` or `codeium` is Windsurf; `sourcegraph` or the whole word `amp` is Amp. A commit counts once however many agent trailers it has; `top` counts each agent named.
 * **commits**: `hours.commits` with source `clones` when clones were given, otherwise GitHub's `totalCommitContributions` with source `github`.
+  * `commits.activeDays` counts distinct dates with a counted commit across all clones, using the author's local date (the first 10 characters of `%aI`). It is null with source `github`.
 * **team** (null without `--org`): for each member of the org (`orgs/<org>/members`), the count of pull requests they wrote that merged in the org in the year. Members with zero are left out. `total` is the org's own merged count, which can be higher than the members' sum (former members, bots). `firstName` is the first word of the member's GitHub name, or their login when no name is set.
 * **dropped**: every field that came back null or empty, with a plain reason.
