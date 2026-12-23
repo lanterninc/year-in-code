@@ -4,6 +4,11 @@ import { fetchMergedPulls, isFeatureTitle } from '../../skills/year-in-code/scri
 
 const year = { login: 'octo', start: '2026-01-01', end: '2026-12-31' }
 
+function pageSize(args) {
+  const query = args.find(arg => arg.startsWith('query='))
+  return Number(query.match(/first:\s*(\d+)/)[1])
+}
+
 function search(pulls = [], yearCount = pulls.length) {
   const counts = new Set()
   const pages = []
@@ -18,15 +23,15 @@ function search(pulls = [], yearCount = pulls.length) {
     })
     const issueCount = start === year.start && end === year.end ? yearCount : matches.length
     const result = { issueCount }
-    if (/first:\s*1\b/.test(variable('query'))) {
+    const first = pageSize(args)
+    if (first === 1) {
       counts.add(q)
     } else {
-      assert.match(variable('query'), /first:\s*100\b/)
       assert.ok(counts.has(q), 'read the window count before paging')
       const offset = Number(variable('cursor') ?? 0)
-      pages.push({ start, end, issueCount, offset })
-      result.nodes = matches.slice(offset, offset + 100)
-      result.pageInfo = { hasNextPage: offset + 100 < matches.length, endCursor: String(offset + 100) }
+      pages.push({ start, end, issueCount, offset, first })
+      result.nodes = matches.slice(offset, offset + first)
+      result.pageInfo = { hasNextPage: offset + first < matches.length, endCursor: String(offset + first) }
     }
     return JSON.stringify({ data: { search: result } })
   }
@@ -56,11 +61,35 @@ test('splits a window that holds more than 1,000', async () => {
   assert.ok(counts.has('is:pr is:merged author:octo merged:2026-03-23..2026-03-23'))
   assert.ok(pages.some(page => page.end === '2026-03-23T11:59:59Z'))
   assert.ok(pages.some(page => page.start === '2026-03-23T12:00:00Z'))
-  assert.ok(pages.every(page => page.issueCount <= 1000 && page.offset + 100 <= 1000))
+  assert.ok(pages.every(page => page.issueCount <= 1000 && page.offset + page.first <= 1000))
   assert.deepEqual(result.find(p => p.number === 1), {
     repo: 'org/app', number: 1, title: 'feat: save', private: true, language: 'Go',
     mergedAt: '2026-03-23T11:59:59Z', linesChanged: 120,
   })
+})
+
+test('asks for 50 pulls a page', async () => {
+  const { gh, pages } = search(Array.from({ length: 1000 }, (_, i) => pull(i + 1, '2026-03-01T01:00:00Z')))
+  await fetchMergedPulls({ ...year, gh })
+  assert.equal(pages.length, 20)
+  assert.ok(pages.every(page => page.first === 50))
+})
+
+test('falls back to smaller pages when a page keeps failing', async () => {
+  const pulls = Array.from({ length: 1000 }, (_, i) => pull(i + 1, '2026-03-01T01:00:00Z'))
+  const { gh, pages } = search(pulls)
+  const waits = []
+  const result = await fetchMergedPulls({
+    ...year, sleep: async ms => waits.push(ms),
+    async gh(args) {
+      if (pageSize(args) === 50) throw new Error('gh: HTTP 502')
+      return gh(args)
+    },
+  })
+  assert.deepEqual(waits, [5000, 15000, 45000])
+  assert.equal(pages.length, 50)
+  assert.ok(pages.every(page => page.first === 20))
+  assert.deepEqual(result.map(p => p.number), pulls.map(p => p.number))
 })
 
 test("fails when the windows do not add up to the year's count", async () => {
@@ -107,6 +136,57 @@ test('gives up after the third wait', async () => {
   }), /Rate limit/)
   assert.equal(calls, 4)
   assert.deepEqual(waits, [30000, 60000, 120000])
+})
+
+test('retries a server error and then succeeds', async () => {
+  const { gh } = search()
+  const waits = []
+  const calls = []
+  const result = await fetchMergedPulls({
+    ...year, sleep: async ms => waits.push(ms),
+    async gh(args) {
+      calls.push(args)
+      if (calls.length <= 2) throw new Error('gh: HTTP 502')
+      return gh(args)
+    },
+  })
+  assert.deepEqual(result, [])
+  assert.deepEqual(waits, [5000, 15000])
+  assert.deepEqual(calls[0], calls[1])
+  assert.deepEqual(calls[1], calls[2])
+})
+
+test('gives up on server errors after the third wait with a message the person can act on', async () => {
+  const { gh } = search(Array.from({ length: 51 }, (_, i) => pull(i + 1, '2026-03-01T01:00:00Z')))
+  const waits = []
+  const sizes = []
+  await assert.rejects(fetchMergedPulls({
+    ...year, sleep: async ms => waits.push(ms),
+    async gh(args) {
+      if (args.includes('cursor=50')) {
+        sizes.push(pageSize(args))
+        throw new Error('gh: HTTP 502\n')
+      }
+      return gh(args)
+    },
+  }), { message: 'GitHub is not answering right now (gh: HTTP 502). Wait a few minutes and run this again.' })
+  assert.deepEqual(waits, [5000, 15000, 45000])
+  assert.deepEqual(sizes, [50, 50, 50, 50, 20])
+})
+
+test('counts rate limits and server errors separately', async () => {
+  const { gh } = search()
+  const waits = []
+  const errors = ['Rate limit exceeded', 'gh: HTTP 502']
+  const result = await fetchMergedPulls({
+    ...year, sleep: async ms => waits.push(ms),
+    async gh(args) {
+      if (errors.length) throw new Error(errors.shift())
+      return gh(args)
+    },
+  })
+  assert.deepEqual(result, [])
+  assert.deepEqual(waits, [30000, 5000])
 })
 
 test('rejects a non-rate-limit error immediately', async () => {

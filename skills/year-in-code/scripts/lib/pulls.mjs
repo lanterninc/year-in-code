@@ -3,9 +3,9 @@ const countQuery = `
     search(query: $q, type: ISSUE, first: 1) { issueCount }
   }`
 
-const pullsQuery = `
+const pullsQuery = first => `
   query($q: String!, $cursor: String) {
-    search(query: $q, type: ISSUE, first: 100, after: $cursor) {
+    search(query: $q, type: ISSUE, first: ${first}, after: $cursor) {
       issueCount
       pageInfo { hasNextPage endCursor }
       nodes {
@@ -21,9 +21,16 @@ export function isFeatureTitle(title) {
   return /^feat[(:!]/i.test(title)
 }
 
+class GitHubServerError extends Error {}
+
 export async function api({ gh, sleep }, args) {
-  const waits = [30000, 60000, 120000]
-  for (let attempt = 0; ; attempt++) {
+  return request({ gh, sleep }, args)
+}
+
+async function request({ gh, sleep, retryServerErrors = true }, args) {
+  const rateLimitWaits = [30000, 60000, 120000]
+  const serverWaits = retryServerErrors ? [5000, 15000, 45000] : []
+  while (true) {
     let body
     try {
       body = await gh(['api', ...args])
@@ -32,8 +39,15 @@ export async function api({ gh, sleep }, args) {
         throw new Error('The GitHub CLI (gh) is not installed. Install it from https://cli.github.com and run: gh auth login')
       }
       if (/rate limit|abuse/i.test(error.message)) {
-        if (attempt === waits.length) throw error
-        await sleep(waits[attempt])
+        if (!rateLimitWaits.length) throw error
+        await sleep(rateLimitWaits.shift())
+        continue
+      }
+      if (/HTTP 50[0234]|timed? ?out|ECONNRESET|EAI_AGAIN|connection reset/i.test(error.message)) {
+        if (!serverWaits.length) {
+          throw new GitHubServerError(`GitHub is not answering right now (${error.message.trim()}). Wait a few minutes and run this again.`)
+        }
+        await sleep(serverWaits.shift())
         continue
       }
       if (/auth login|not logged in|authentication/i.test(error.message)) {
@@ -50,7 +64,7 @@ export async function graphql(client, query, variables) {
   for (const [key, value] of Object.entries(variables)) {
     if (value != null) args.push('-f', `${key}=${value}`)
   }
-  const { data, errors } = await api(client, args)
+  const { data, errors } = await request(client, args)
   if (errors?.length) throw new Error(errors.map(error => error.message).join(' '))
   if (!data) throw new Error('GitHub returned no GraphQL data')
   return data
@@ -86,8 +100,18 @@ function readPull(node) {
 
 async function readPages(client, q, pulls) {
   let cursor
-  for (let page = 0; page < 10; page++) {
-    const { search } = await graphql(client, pullsQuery, { q, cursor })
+  let pageSize = 50
+  for (let offset = 0; offset < 1000; offset += pageSize) {
+    const first = Math.min(pageSize, 1000 - offset)
+    let data
+    try {
+      data = await graphql(client, pullsQuery(first), { q, cursor })
+    } catch (error) {
+      if (!(error instanceof GitHubServerError) || pageSize === 20) throw error
+      pageSize = 20
+      data = await graphql({ ...client, retryServerErrors: false }, pullsQuery(pageSize), { q, cursor })
+    }
+    const { search } = data
     if (!Array.isArray(search?.nodes) || typeof search.pageInfo?.hasNextPage !== 'boolean') {
       throw new Error(`GitHub returned an incomplete search page for ${q}`)
     }
