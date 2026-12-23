@@ -62,6 +62,14 @@ test('writes nothing when a rate limit never clears', async () => {
   assert.match(stderr, /^abuse detection try later\n$/)
 })
 
+test('tells the person to try again when GitHub keeps failing and writes nothing', async () => {
+  const { code, stderr, writes, waits } = await run(async () => { throw new Error('gh: HTTP 502') })
+  assert.equal(code, 1)
+  assert.deepEqual(writes, [])
+  assert.equal(stderr, 'GitHub is not answering right now (gh: HTTP 502). Wait a few minutes and run this again.\n')
+  assert.deepEqual(waits, [5000, 15000, 45000])
+})
+
 test('requires --out', async () => {
   const { code, stderr, writes } = await run(assert.fail, [])
   assert.equal(code, 1)
