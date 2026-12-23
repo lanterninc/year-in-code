@@ -1,0 +1,7 @@
+node_modules/
+.superpowers/
+.private/
+out/
+*.mp4
+.DS_Store
+.hyperframes/

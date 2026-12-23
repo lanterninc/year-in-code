@@ -1,0 +1,13 @@
+{
+  "name": "year-in-code",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A skill that lets your coding agent make a year-in-review video from your GitHub activity, rendered on your own machine.",
+  "license": "MIT",
+  "engines": { "node": ">=22.19" },
+  "scripts": {
+    "test": "node --test test/",
+    "test:render": "node --test test/render/"
+  }
+}
