@@ -2,8 +2,6 @@
 
 Your year on GitHub as a short video, made by your own coding agent on your own machine.
 
-<!-- TODO before publishing: Eric's video goes here -->
-
 It counts your contributions, streak, busiest day, working hours, merged pull requests, how much you built with coding agents, your repos and languages, the features you shipped and how you compare with your team, then renders a 45 to 60 second vertical MP4 and a still card to share.
 
 ## Make yours
