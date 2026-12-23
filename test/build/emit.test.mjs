@@ -86,6 +86,35 @@ test('copies only the pictures the story uses', async () => {
   assert.deepEqual(assets.map(f => f.split('/').at(-1)).sort(), ['koala.svg', 'lantern-logo.svg', 'seal.svg', 'tiger.svg'])
 })
 
+const team = scenes.find(scene => scene.type === 'team')
+
+async function teamWithAnimal(t, animal) {
+  const story = structuredClone(example)
+  story.scenes.find(scene => scene.type === 'team').members.find(member => member.you).animal = animal
+  const project = await mkdtemp(join(tmpdir(), 'year-team-'))
+  t.after(() => rm(project, { recursive: true, force: true }))
+  await emitProject(story, project)
+  const html = await readFile(join(project, 'compositions', team.id + '.html'), 'utf8')
+  return { project, html }
+}
+
+function highlightedRow(html) {
+  return html.split('class="chart-row ').find(row => row.startsWith('selected"'))
+}
+
+test('a highlighted member with an animal gets its picture', async t => {
+  const { project, html } = await teamWithAnimal(t, 'elephant')
+  assert.match(highlightedRow(html), /src="assets\/animals\/elephant\.svg"/)
+  assert.match(await readFile(join(project, 'assets/animals/elephant.svg'), 'utf8'), /<svg/)
+})
+
+test('a highlighted member without an animal has no picture', async t => {
+  const row = highlightedRow(await composition(team))
+  assert.doesNotMatch(row, /<img\b|dodo\.svg/)
+  const { html } = await teamWithAnimal(t, 'dodo')
+  assert.match(highlightedRow(html), /src="assets\/animals\/dodo\.svg"/)
+})
+
 test('never copies the story or stats into the project', async () => {
   assert.deepEqual((await readdir(dir)).sort(),
     ['assets', 'compositions', 'hyperframes.json', 'index.html', 'meta.json', 'package.json'])

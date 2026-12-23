@@ -143,7 +143,7 @@ function prepareImages(scenes) {
     if (entry.type === 'share') copies.set('lantern-logo.svg', join(assets, 'lantern-logo.svg'))
     if (entry.type === 'team') {
       for (const member of entry.members) {
-        if (member.you) continue
+        if (member.you && !member.animal) continue
         const file = 'animals/' + (member.animal ?? 'dodo') + '.svg'
         copies.set(file, join(assets, file))
       }
